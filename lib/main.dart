@@ -1,52 +1,96 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'screens/home_screen.dart';
-import 'screens/download_screen.dart';
-import 'screens/offline_library_screen.dart';
+import 'package:http/http.dart' as http;
 
-void main() {
-  runApp(MpiraWanguApp());
-}
+void main() => runApp(MpiraApp());
 
-class MpiraWanguApp extends StatelessWidget {
+class MpiraApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Mpira Wangu',
+      theme: ThemeData(primarySwatch: Colors.green),
+      home: HomePage(),
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.green,
-        scaffoldBackgroundColor: Colors.white,
-      ),
-      home: MainNavigation(),
     );
   }
 }
 
-class MainNavigation extends StatefulWidget {
+class HomePage extends StatefulWidget {
   @override
-  _MainNavigationState createState() => _MainNavigationState();
+  _HomePageState createState() => _HomePageState();
 }
 
-class _MainNavigationState extends State<MainNavigation> {
-  int _index = 0;
-  final List<Widget> _pages = [
-    HomeScreen(),
-    DownloadScreen(),
-    OfflineLibraryScreen(),
-  ];
+class _HomePageState extends State<HomePage> {
+  List matches = [];
+  bool loading = true;
+  String error = '';
+
+  // WEKA TOKEN YAKO HAPA - kati ya alama hizi ' '
+  final String apiToken = 'WEKA_TOKEN_YAKO_HAPA';
+
+  @override
+  void initState() {
+    super.initState();
+    fetchMatches();
+  }
+
+  Future<void> fetchMatches() async {
+    try {
+      final res = await http.get(
+        Uri.parse('https://api.football-data.org/v4/matches'),
+        headers: {'X-Auth-Token': apiToken},
+      );
+      if (res.statusCode == 200) {
+        setState(() {
+          matches = jsonDecode(res.body)['matches'];
+          loading = false;
+        });
+      } else {
+        setState(() {
+          error = 'Kosa: ${res.statusCode} - Angalia Token';
+          loading = false;
+        });
+      }
+    } catch (e) {
+      setState(() { error = 'Hakuna internet'; loading = false; });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _pages[_index],
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _index,
-        onTap: (i) => setState(() => _index = i),
-        items: [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Nyumbani'),
-          BottomNavigationBarItem(icon: Icon(Icons.download), label: 'Pakua'),
-          BottomNavigationBarItem(icon: Icon(Icons.offline_bolt), label: 'Offline'),
-        ],
+      appBar: AppBar(title: Text('⚽ Mpira Wangu')),
+      body: loading
+          ? Center(child: CircularProgressIndicator())
+          : error.isNotEmpty
+              ? Center(child: Text(error))
+              : matches.isEmpty
+                  ? Center(child: Text('Hakuna mechi leo'))
+                  : ListView.builder(
+                      itemCount: matches.length,
+                      itemBuilder: (c, i) {
+                        final m = matches[i];
+                        final home = m['homeTeam']['shortName'] ?? m['homeTeam']['name'];
+                        final away = m['awayTeam']['shortName'] ?? m['awayTeam']['name'];
+                        final score = m['score']['fullTime'];
+                        final status = m['status'];
+                        return Card(
+                          margin: EdgeInsets.all(8),
+                          child: ListTile(
+                            title: Text('$home vs $away', style: TextStyle(fontWeight: FontWeight.bold)),
+                            subtitle: Text('${m['competition']['name']} • $status'),
+                            trailing: Text(
+                              score['home'] == null ? 'VS' : '${score['home']} - ${score['away']}',
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () { setState(() { loading = true; }); fetchMatches(); },
+        child: Icon(Icons.refresh),
       ),
     );
   }
