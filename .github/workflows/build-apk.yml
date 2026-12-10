@@ -22,7 +22,7 @@ jobs:
       - run: cp lib/main.dart /tmp/main.dart.bak
       - run: flutter create . --platforms=android --project-name mpira_wangu
       - run: cp /tmp/main.dart.bak lib/main.dart
-      - run: grep -rl "latest-version" android/ | xargs sed -i "s/latest-version/1.9.0/g"
+      - run: grep -rl "latest-version" android/ | xargs -r sed -i "s/latest-version/1.9.0/g" || true
       
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
