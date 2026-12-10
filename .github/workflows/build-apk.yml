@@ -22,8 +22,8 @@ jobs:
       - run: cp lib/main.dart /tmp/main.dart.bak
       - run: flutter create . --platforms=android --project-name mpira_wangu
       - run: cp /tmp/main.dart.bak lib/main.dart
-      - run: sed -i "s/<latest-version>/1.9.0/" android/build.gradle
-      - run: sed -i "s/<latest-version>/1.9.0/g" android/settings.gradle
+      - run: grep -rl "latest-version" android/ | xargs sed -i "s/latest-version/1.9.0/g"
+      
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
