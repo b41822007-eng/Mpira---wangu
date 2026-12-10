@@ -8,7 +8,7 @@ class MpiraApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Mpira Wangu',
+      title: 'Mpira Wangu v2',
       theme: ThemeData(primarySwatch: Colors.green),
       home: HomePage(),
       debugShowCheckedModeBanner: false,
